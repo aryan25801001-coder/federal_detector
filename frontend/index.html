@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FL 5G Security Dashboard — Anomaly Detection System</title>
+  <meta name="description" content="Federated Learning based 5G Security Anomaly Detection — Real-time privacy-preserving threat detection platform." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<div id="app">
+
+  <!-- ════════════════════ SIDEBAR ════════════════════ -->
+  <aside id="sidebar">
+
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">🛡️</div>
+        <div class="logo-text">
+          FL·5G·Sec
+          <span>Anomaly Detection v1.0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        System Operational
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="clients">
+        <span class="nav-icon">📡</span> Edge Clients
+      </div>
+      <div class="nav-item" data-page="rounds">
+        <span class="nav-icon">🔄</span> FL Rounds
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">Security</div>
+      <div class="nav-item" data-page="security">
+        <span class="nav-icon">🛡️</span> Security Events
+        <span class="nav-badge" id="alert-badge">0</span>
+      </div>
+      <div class="nav-item" data-page="anomaly">
+        <span class="nav-icon">⚠️</span> Anomaly Analysis
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">Network</div>
+      <div class="nav-item" data-page="telemetry">
+        <span class="nav-icon">📶</span> 5G Telemetry
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px">Developer</div>
+      <div class="nav-item" data-page="api">
+        <span class="nav-icon">⚡</span> API Explorer
+      </div>
+      <div class="nav-item" data-page="logs">
+        <span class="nav-icon">📋</span> Live Logs
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      FL 5G Security System<br/>
+      Backend: <span style="color:#3b82f6">localhost:8000</span><br/>
+      WebSocket: <span style="color:#22c55e">ws:8000/ws</span>
+    </div>
+
+  </aside>
+
+  <!-- ════════════════════ MAIN ════════════════════ -->
+  <div id="main">
+
+    <!-- TOP BAR -->
+    <header id="topbar">
+      <div class="topbar-title">Federated Learning <span>5G Security</span> — Anomaly Detection Dashboard</div>
+
+      <div class="topbar-stats">
+        <div class="topbar-stat">
+          <div class="dot dot-blue"></div>
+          Clients: <span class="val" id="top-clients">0</span>
+        </div>
+        <div class="topbar-stat">
+          <div class="dot dot-green"></div>
+          Accuracy: <span class="val" id="top-acc">—</span>
+        </div>
+        <div class="topbar-stat">
+          <div class="dot dot-amber"></div>
+          Round: <span class="val" id="top-round">0</span>
+        </div>
+      </div>
+
+      <div class="ws-indicator disconnected" id="ws-indicator">🔴 WS disconnected</div>
+    </header>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+
+      <!-- ══════════════ PAGE: DASHBOARD ══════════════ -->
+      <section class="page active" id="page-dashboard">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">System <span>Overview</span></div>
+            <div class="page-subtitle">Real-time federated learning metrics &amp; security status</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-success" id="btn-train" onclick="startTraining()">▶ Start Training Round</button>
+            <button class="btn btn-danger"  id="btn-attack" onclick="simulateAttack()">💀 Simulate Attack</button>
+            <button class="btn btn-ghost btn-sm" onclick="resetSystem()">🔄 Reset</button>
+          </div>
+        </div>
+
+        <!-- KPI row -->
+        <div class="grid-4">
+          <div class="stat-card blue">
+            <div class="stat-icon">📡</div>
+            <div class="stat-value" id="stat-total-clients">0</div>
+            <div class="stat-label">Total Clients</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="stat-active-clients">0</div>
+            <div class="stat-label">Active Clients</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value" id="stat-malicious">0</div>
+            <div class="stat-label">Blocked Clients</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-value" id="stat-rounds">0</div>
+            <div class="stat-label">FL Rounds Done</div>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top:-6px">
+          <div class="stat-card purple">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-value" id="stat-events">0</div>
+            <div class="stat-label">Security Events</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value" id="stat-pending">0</div>
+            <div class="stat-label">Pending Weights</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">💾</div>
+            <div class="stat-value" id="stat-model-ver">v0</div>
+            <div class="stat-label">Model Version</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon">📶</div>
+            <div class="stat-value" id="stat-telem-live">—</div>
+            <div class="stat-label">Avg Latency (ms)</div>
+          </div>
+        </div>
+
+        <!-- Charts row 1 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📈 Accuracy &amp; Loss per Round</div>
+              <span class="card-badge badge-blue">LIVE</span>
+            </div>
+            <div class="chart-box tall"><canvas id="chart-accuracy"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🥧 Client Contribution</div>
+              <span class="card-badge badge-green">per client</span>
+            </div>
+            <div class="chart-box tall"><canvas id="chart-contrib"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Charts row 2 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚠️ Anomaly Events Timeline</div>
+              <span class="card-badge badge-red">Security</span>
+            </div>
+            <div class="chart-box"><canvas id="chart-anomaly"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📶 Live 5G Telemetry</div>
+              <span class="card-badge badge-amber">2s refresh</span>
+            </div>
+            <div class="chart-box"><canvas id="chart-telem"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Live log (compact) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 System Event Stream</div>
+            <span class="card-badge badge-blue">WebSocket</span>
+          </div>
+          <div class="log-feed" id="log-feed">
+            <div class="log-entry info">
+              <span class="log-icon">⏳</span>
+              <div class="log-text">Waiting for WebSocket connection…</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: CLIENTS ══════════════ -->
+      <section class="page" id="page-clients">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Edge <span>Clients</span></div>
+            <div class="page-subtitle">Register and manage 5G edge nodes</div>
+          </div>
+        </div>
+
+        <!-- Register form -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header">
+            <div class="card-title">🆕 Register New Edge Client</div>
+          </div>
+          <div class="grid-3" style="margin-bottom:0">
+            <div class="form-group">
+              <label class="form-label">Client Name</label>
+              <input class="form-input" id="input-client-name" type="text" placeholder="Edge-Node-Mumbai-01" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Region</label>
+              <select class="form-input" id="input-client-region">
+                <option>Mumbai</option>
+                <option>Delhi</option>
+                <option>Bangalore</option>
+                <option>Chennai</option>
+                <option>Hyderabad</option>
+                <option>Kolkata</option>
+                <option>Pune</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end">
+              <button class="btn btn-primary" id="btn-register" onclick="registerClient()" style="width:100%">
+                ➕ Register Client
+              </button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text-3);margin-top:8px">
+            Registered Client ID: <code style="color:var(--cyan);background:rgba(6,182,212,.1);padding:2px 6px;border-radius:4px" id="reg-client-id">—</code>
+          </div>
+        </div>
+
+        <!-- Clients table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📡 Registered Clients</div>
+            <button class="btn btn-ghost btn-sm" onclick="refreshClients()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client ID</th>
+                  <th>Name</th>
+                  <th>Region</th>
+                  <th>Status</th>
+                  <th>Rounds</th>
+                  <th>Contributions</th>
+                  <th>Threat</th>
+                  <th>Registered</th>
+                </tr>
+              </thead>
+              <tbody id="clients-tbody">
+                <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📡</div><p>No clients yet. Register one above.</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: FL ROUNDS ══════════════ -->
+      <section class="page" id="page-rounds">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Federated Learning <span>Rounds</span></div>
+            <div class="page-subtitle">Aggregation history, accuracy progression, and detection results</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-success" onclick="startTraining()">▶ New Round</button>
+          </div>
+        </div>
+
+        <!-- Model info -->
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">🧮 Aggregation Method</div>
+            <div style="font-size:22px;font-weight:700;color:var(--blue-l)">FedAvg + Multi-Krum</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px">Byzantine-robust blend (60/40)</div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">🛡️ Anomaly Detection</div>
+            <div style="font-size:18px;font-weight:700;color:var(--red-l)">Isolation Forest + Z-Score</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px">Union of both detectors</div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">📐 Privacy</div>
+            <div style="font-size:18px;font-weight:700;color:var(--green)">ε-Differential Privacy</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:4px">No raw data transmitted</div>
+          </div>
+        </div>
+
+        <!-- Rounds table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Round History (latest 10)</div>
+            <button class="btn btn-ghost btn-sm" onclick="fetchAndUpdateStatus()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Round</th>
+                  <th>Total Clients</th>
+                  <th>Clean</th>
+                  <th>Rejected</th>
+                  <th>Accuracy</th>
+                  <th>Method</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="rounds-tbody">
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⏳</div><p>No rounds completed yet</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: SECURITY ══════════════ -->
+      <section class="page" id="page-security">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Security <span>Events</span></div>
+            <div class="page-subtitle">Real-time anomaly detection alerts and threat logs</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-danger" onclick="simulateAttack()">💀 Inject Attack</button>
+            <button class="btn btn-ghost btn-sm" onclick="refreshSecurityEvents()">↻ Refresh</button>
+          </div>
+        </div>
+
+        <!-- Security KPIs -->
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="stat-card red">
+            <div class="stat-icon">💀</div>
+            <div class="stat-value" id="sec-total-events">0</div>
+            <div class="stat-label">Total Threats Detected</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon">🚫</div>
+            <div class="stat-value" id="sec-rejected">0</div>
+            <div class="stat-label">Clients Rejected</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-value" id="sec-clean-rate">100%</div>
+            <div class="stat-label">Detection Success Rate</div>
+          </div>
+        </div>
+
+        <!-- Detection methods info -->
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🌲 Isolation Forest</div>
+              <span class="card-badge badge-red">Active</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.7;margin-bottom:12px">
+              Detects anomalies by isolating samples with unusually short average path lengths in random trees. Effective for high-dimensional weight vectors.
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-label"><span>Contamination Threshold</span><span>20%</span></div>
+              <div class="progress-track"><div class="progress-fill fill-red" style="width:20%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 Z-Score Filtering</div>
+              <span class="card-badge badge-amber">Active</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.7;margin-bottom:12px">
+              Computes weight L2-norm distribution and flags clients whose norms fall beyond 3σ from the mean. Fast statistical baseline defense.
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-label"><span>Z-Score Threshold</span><span>3.0σ</span></div>
+              <div class="progress-track"><div class="progress-fill fill-amber" style="width:75%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security events table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚨 Threat Log</div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="sec-events-table">
+              <thead>
+                <tr>
+                  <th>Event ID</th>
+                  <th>Client</th>
+                  <th>Detection Method</th>
+                  <th>Severity</th>
+                  <th>Message</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="sec-tbody">
+                <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🟢</div><p>No threats detected yet</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: ANOMALY ══════════════ -->
+      <section class="page" id="page-anomaly">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Anomaly <span>Analysis</span></div>
+            <div class="page-subtitle">Visual breakdown of detected anomalies and model robustness</div>
+          </div>
+        </div>
+
+        <!-- Model accuracy progress -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:14px">🎯 Global Model Performance</div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label"><span>Accuracy</span><span id="prog-accuracy">—</span></div>
+            <div class="progress-track"><div class="progress-fill fill-blue" id="prog-accuracy-bar" style="width:0%"></div></div>
+          </div>
+          <div class="progress-bar-wrap" style="margin-top:10px">
+            <div class="progress-label"><span>Clean Client Rate</span><span id="prog-clean">—</span></div>
+            <div class="progress-track"><div class="progress-fill fill-green" id="prog-clean-bar" style="width:0%"></div></div>
+          </div>
+          <div class="progress-bar-wrap" style="margin-top:10px">
+            <div class="progress-label"><span>Rejection Rate</span><span id="prog-reject">—</span></div>
+            <div class="progress-track"><div class="progress-fill fill-red" id="prog-reject-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px">📖 How Multi-Krum Works</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.9">
+              1. Compute pairwise L2 distances between all weight vectors<br/>
+              2. For each client, sum the <code style="color:var(--cyan)">(n−f−2)</code> smallest neighbor distances<br/>
+              3. Select top‑m clients with lowest Krum scores<br/>
+              4. Average selected weights → robust global update<br/>
+              5. Blend 60% FedAvg + 40% Krum for stability
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px">🔬 Attack Taxonomy Covered</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;padding:6px 10px;background:rgba(239,68,68,.06);border-radius:6px;border:1px solid rgba(239,68,68,.15)">
+                <span>Model Poisoning (weight injection)</span><span class="pill pill-red">Detected</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:6px 10px;background:rgba(245,158,11,.06);border-radius:6px;border:1px solid rgba(245,158,11,.15)">
+                <span>Label Flipping Attack</span><span class="pill pill-amber">Detected</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:6px 10px;background:rgba(59,130,246,.06);border-radius:6px;border:1px solid rgba(59,130,246,.15)">
+                <span>Byzantine Fault</span><span class="pill pill-blue">Detected</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:6px 10px;background:rgba(34,197,94,.06);border-radius:6px;border:1px solid rgba(34,197,94,.15)">
+                <span>Gradient Inversion (no raw data)</span><span class="pill pill-green">Prevented</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: TELEMETRY ══════════════ -->
+      <section class="page" id="page-telemetry">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">5G <span>Telemetry</span></div>
+            <div class="page-subtitle">Live network metrics — auto-refresh every 2 seconds</div>
+          </div>
+          <span class="card-badge badge-green" style="font-size:12px;padding:6px 14px">● LIVE</span>
+        </div>
+
+        <!-- Metric cards -->
+        <div class="telemetry-grid" style="margin-bottom:20px">
+          <div class="telem-card">
+            <div class="telem-value" id="telem-latency" style="color:var(--green)">—</div>
+            <div class="telem-unit">ms</div>
+            <div class="telem-label">Latency</div>
+          </div>
+          <div class="telem-card">
+            <div class="telem-value" id="telem-jitter" style="color:var(--amber)">—</div>
+            <div class="telem-unit">ms</div>
+            <div class="telem-label">Jitter</div>
+          </div>
+          <div class="telem-card">
+            <div class="telem-value" id="telem-pkt" style="color:var(--green)">—</div>
+            <div class="telem-unit">%</div>
+            <div class="telem-label">Packet Loss</div>
+          </div>
+          <div class="telem-card">
+            <div class="telem-value" id="telem-rsrp" style="color:var(--blue-l)">—</div>
+            <div class="telem-unit">dBm</div>
+            <div class="telem-label">RSRP</div>
+          </div>
+          <div class="telem-card">
+            <div class="telem-value" id="telem-ue" style="color:var(--cyan)">—</div>
+            <div class="telem-unit">%</div>
+            <div class="telem-label">UE Load</div>
+          </div>
+          <div class="telem-card">
+            <div class="telem-value" id="telem-snr" style="color:var(--purple-l)">—</div>
+            <div class="telem-unit">dB</div>
+            <div class="telem-label">SNR</div>
+          </div>
+        </div>
+
+        <!-- Thresholds info -->
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">Latency SLA</div>
+            <div class="progress-bar-wrap">
+              <div class="progress-label"><span>5G URLLC Target</span><span>&lt; 1ms</span></div>
+              <div class="progress-track"><div class="progress-fill fill-blue" style="width:90%"></div></div>
+            </div>
+            <div class="progress-bar-wrap" style="margin-top:8px">
+              <div class="progress-label"><span>eMBB Target</span><span>&lt; 30ms</span></div>
+              <div class="progress-track"><div class="progress-fill fill-green" style="width:70%"></div></div>
+            </div>
+            <div class="progress-bar-wrap" style="margin-top:8px">
+              <div class="progress-label"><span>mMTC Target</span><span>&lt; 100ms</span></div>
+              <div class="progress-track"><div class="progress-fill fill-amber" style="width:50%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">RSRP Signal Quality</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.8">
+              <div>🟢 Excellent: &gt; −80 dBm</div>
+              <div>🟡 Good: −80 to −90 dBm</div>
+              <div>🟠 Fair: −90 to −100 dBm</div>
+              <div>🔴 Poor: &lt; −100 dBm</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">Anomaly Triggers</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.8">
+              <div>⚠️ Latency &gt; 400ms</div>
+              <div>⚠️ Packet Loss &gt; 20%</div>
+              <div>⚠️ UE Load &gt; 85%</div>
+              <div>⚠️ RSRP &lt; −120 dBm</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📈 Live Network Telemetry Stream</div>
+            <span class="card-badge badge-green">2s refresh</span>
+          </div>
+          <div class="chart-box tall">
+            <canvas id="chart-telem-full"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: API EXPLORER ══════════════ -->
+      <section class="page" id="page-api">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">API <span>Explorer</span></div>
+            <div class="page-subtitle">Test backend endpoints directly from the dashboard</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">⚡ Endpoints</div>
+            <div class="api-explorer" id="api-explorer"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">📨 Response</div>
+            <pre class="api-response" id="api-response">// Click "Run ▶" on any endpoint to see the response here</pre>
+          </div>
+        </div>
+
+        <!-- Endpoint docs -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">📖 API Reference</div>
+          <div class="grid-2">
+            <div>
+              <div style="font-size:12px;color:var(--text-2);line-height:2">
+                <div><code style="color:var(--green)">GET /status</code> — Full system status snapshot</div>
+                <div><code style="color:var(--green)">GET /clients</code> — All registered clients &amp; metadata</div>
+                <div><code style="color:var(--green)">GET /rounds</code> — Complete FL round history</div>
+                <div><code style="color:var(--green)">GET /get_global_model</code> — Current aggregated weights</div>
+                <div><code style="color:var(--green)">GET /security_events</code> — Threat detection log</div>
+                <div><code style="color:var(--green)">GET /telemetry</code> — Client telemetry snapshots</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--text-2);line-height:2">
+                <div><code style="color:var(--blue-l)">POST /register_client</code> — Register a new edge node</div>
+                <div><code style="color:var(--blue-l)">POST /submit_weights</code> — Submit local model weights</div>
+                <div><code style="color:var(--blue-l)">POST /simulate</code> — Trigger a full FL simulation round</div>
+                <div><code style="color:var(--blue-l)">POST /simulate_attack</code> — Inject malicious client</div>
+                <div><code style="color:var(--red-l)">DELETE /reset</code> — Clear all system state</div>
+                <div><code style="color:var(--purple-l)">WS /ws</code> — Real-time event stream</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- ══════════════ PAGE: LIVE LOGS ══════════════ -->
+      <section class="page" id="page-logs">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Live <span>Logs</span></div>
+            <div class="page-subtitle">WebSocket event stream — all system events in real time</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-ghost btn-sm" onclick="clearLogs()">🗑️ Clear</button>
+          </div>
+        </div>
+
+        <!-- Log legend -->
+        <div class="controls-row" style="margin-bottom:16px">
+          <div class="log-entry info"    style="padding:4px 10px;flex:unset">ℹ️ Info</div>
+          <div class="log-entry success" style="padding:4px 10px;flex:unset">✅ Success</div>
+          <div class="log-entry warning" style="padding:4px 10px;flex:unset">⚠️ Warning</div>
+          <div class="log-entry danger"  style="padding:4px 10px;flex:unset">🚨 Security Alert</div>
+          <span style="font-size:11px;color:var(--text-3);margin-left:auto">Max 100 entries, newest first</span>
+        </div>
+
+        <div class="card">
+          <div class="log-feed" id="log-feed-full" style="height:600px"></div>
+        </div>
+
+      </section>
+
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script src="script.js"></script>
+<script>
+// ── Extra page-specific logic ──────────────────────────────────────
+
+// Sync both log feeds
+const _origAddLog = window.addLog || (() => {});
+
+// Override addLog to also update the second feed
+document.addEventListener("DOMContentLoaded", () => {
+  const origAddLog = window.addLog;
+  window.addLog = function(type, icon, text, source) {
+    origAddLog(type, icon, text, source);
+    // Also mirror to full log page
+    const feed2 = document.getElementById("log-feed-full");
+    if (!feed2) return;
+    const entry = document.createElement("div");
+    entry.className = `log-entry ${type}`;
+    const now = new Date().toLocaleTimeString();
+    entry.innerHTML = `
+      <span class="log-icon">${icon}</span>
+      <div class="log-text">${text} <small style="color:var(--text-3)">· ${source}</small></div>
+      <span class="log-time">${now}</span>
+    `;
+    feed2.insertBefore(entry, feed2.firstChild);
+    while (feed2.children.length > 100) feed2.removeChild(feed2.lastChild);
+  };
+});
+
+function clearLogs() {
+  ["log-feed","log-feed-full"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = "";
+  });
+}
+
+// Refresh clients page
+async function refreshClients() {
+  try {
+    const res = await fetch("http://localhost:8000/clients");
+    const d = await res.json();
+    const tbody = document.getElementById("clients-tbody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    if (!d.clients || d.clients.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📡</div><p>No clients registered yet</p></div></td></tr>`;
+      return;
+    }
+    d.clients.slice().reverse().forEach(c => {
+      const statusClass = c.status === "idle" ? "pill-green" :
+                          c.status === "rejected" ? "pill-red" :
+                          c.status === "submitted" ? "pill-blue" : "pill-gray";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono" style="color:var(--cyan)">${c.id}</td>
+        <td>${c.name}</td>
+        <td><span class="pill pill-blue">${c.region}</span></td>
+        <td><span class="pill ${statusClass}">${c.status}</span></td>
+        <td class="mono">${c.rounds_participated}</td>
+        <td class="mono">${c.contributions}</td>
+        <td>${c.is_malicious ? '<span class="pill pill-red">🚨 Malicious</span>' : '<span class="pill pill-green">✅ Clean</span>'}</td>
+        <td class="mono" style="font-size:10px;color:var(--text-3)">${new Date(c.registered_at).toLocaleTimeString()}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch(e) {}
+}
+
+// Refresh security events
+async function refreshSecurityEvents() {
+  try {
+    const res = await fetch("http://localhost:8000/security_events");
+    const d = await res.json();
+    const tbody = document.getElementById("sec-tbody");
+    if (!tbody) return;
+    document.getElementById("sec-total-events").textContent = d.total || 0;
+    document.getElementById("sec-rejected").textContent = d.total || 0;
+
+    if (!d.events || d.events.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🟢</div><p>No threats detected yet</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = "";
+    d.events.forEach(ev => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="mono" style="font-size:10px;color:var(--text-3)">${ev.id}</td>
+        <td class="mono" style="color:var(--red-l)">${ev.client_id}</td>
+        <td><span class="pill pill-amber">${ev.method}</span></td>
+        <td><span class="pill pill-red">🚨 ${ev.severity}</span></td>
+        <td style="font-size:11px">${ev.message}</td>
+        <td class="mono" style="font-size:10px;color:var(--text-3)">${new Date(ev.ts).toLocaleTimeString()}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch(e) {}
+}
+
+// Poll clients + security on page change
+document.querySelectorAll(".nav-item").forEach(item => {
+  item.addEventListener("click", () => {
+    const page = item.dataset.page;
+    if (page === "clients") refreshClients();
+    if (page === "security") refreshSecurityEvents();
+    if (page === "rounds") window.fetchAndUpdateStatus && window.fetchAndUpdateStatus();
+    if (page === "anomaly") updateAnomalyPage();
+  });
+});
+
+function updateAnomalyPage() {
+  fetch("http://localhost:8000/rounds").then(r => r.json()).then(d => {
+    const rounds = d.rounds || [];
+    if (rounds.length === 0) return;
+    const last = rounds[rounds.length - 1];
+    const total = rounds.length;
+    const totalClean = rounds.reduce((s, r) => s + r.clean_clients, 0);
+    const totalRejected = rounds.reduce((s, r) => s + r.rejected_clients, 0);
+    const totalAll = totalClean + totalRejected;
+    const acc = last.accuracy;
+    const cleanRate = totalAll > 0 ? Math.round((totalClean/totalAll)*100) : 100;
+    const rejRate = 100 - cleanRate;
+
+    document.getElementById("prog-accuracy").textContent = `${(acc*100).toFixed(1)}%`;
+    document.getElementById("prog-accuracy-bar").style.width = `${(acc*100).toFixed(0)}%`;
+    document.getElementById("prog-clean").textContent = `${cleanRate}%`;
+    document.getElementById("prog-clean-bar").style.width = `${cleanRate}%`;
+    document.getElementById("prog-reject").textContent = `${rejRate}%`;
+    document.getElementById("prog-reject-bar").style.width = `${rejRate}%`;
+  }).catch(()=>{});
+}
+
+// Also create a second telemetry chart for that page
+document.addEventListener("DOMContentLoaded", () => {
+  const ctx = document.getElementById("chart-telem-full");
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: Array.from({length:30}, (_,i) => `T-${29-i}`),
+      datasets: [
+        { label:"Latency (ms)", data: Array.from({length:30},()=>Math.round(Math.random()*65+8)), borderColor:"#06b6d4", backgroundColor:"rgba(6,182,212,.08)", tension:0.4, fill:true, pointRadius:1 },
+        { label:"Jitter (ms)",  data: Array.from({length:30},()=>Math.round(Math.random()*20+1)), borderColor:"#8b5cf6", backgroundColor:"rgba(139,92,246,.06)", tension:0.4, fill:true, pointRadius:1 },
+        { label:"Pkt Loss (%)", data: Array.from({length:30},()=>+(Math.random()*5).toFixed(1)), borderColor:"#f59e0b", backgroundColor:"rgba(245,158,11,.06)", tension:0.4, fill:true, pointRadius:1 },
+        { label:"UE Load (%)",  data: Array.from({length:30},()=>Math.round(Math.random()*70+15)), borderColor:"#22c55e", backgroundColor:"rgba(34,197,94,.06)", tension:0.4, fill:true, pointRadius:1 },
+      ],
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{ legend:{labels:{font:{size:11},padding:12,boxWidth:10}} },
+      scales:{ x:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{font:{size:10}}}, y:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{font:{size:10}}} },
+      animation:{duration:300}
+    },
+  });
+  // Auto-push every 2s
+  setInterval(() => {
+    const chfull = Chart.getChart("chart-telem-full");
+    if (!chfull) return;
+    chfull.data.labels.shift(); chfull.data.labels.push("now");
+    chfull.data.datasets.forEach(ds => { ds.data.shift(); ds.data.push(+(Math.random()*70+5).toFixed(1)); });
+    chfull.update("none");
+  }, 2000);
+});
+
+window.clearLogs = clearLogs;
+window.refreshClients = refreshClients;
+window.refreshSecurityEvents = refreshSecurityEvents;
+</script>
+
+</body>
+</html>
